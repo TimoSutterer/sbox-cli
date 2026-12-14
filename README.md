@@ -124,16 +124,16 @@ sbox -e FOO=bar python:3.12 bash
 Generated container names use:
 
 ```text
-sbox-<repo-or-dir>__<image>-<YYYYMMDD>
-sbox-<repo-or-dir>.<branch>__<image>-<YYYYMMDD>  # with --sbox-worktree
+sbox-<repo-or-dir>__<image>-<YYYYMMDD>-<HHMMSS>
+sbox-<repo-or-dir>.<branch>__<image>-<YYYYMMDD>-<HHMMSS>  # with --sbox-worktree
 ```
 
 Examples:
 
 ```text
-sbox-shop-api__python-3.12-20260611
-sbox-shop-api.feature-auth__python-3.12-20260611
-sbox-scripts__alpine-20260611
+sbox-shop-api__python-3.12-20260611-143005
+sbox-shop-api.feature-auth__python-3.12-20260611-143005
+sbox-scripts__alpine-20260611-143005
 ```
 
 If `--sbox-name` is provided, that exact name is used instead.
@@ -280,6 +280,10 @@ Or remove it manually:
 ```sh
 docker rm CONTAINER
 ```
+
+Generated names carry the time to the second, so two sandboxes for one project
+and image started in the same second get the same name. To create another one,
+retry a second later or give it its own name with `--sbox-name`.
 
 ### Sandbox is already running
 

@@ -199,8 +199,8 @@ def sanitize_hostname(name):
     return h or "sbox"
 
 
-def today():
-    return datetime.datetime.now().strftime("%Y%m%d")
+def now():
+    return datetime.datetime.now()
 
 
 def project_hash(path):
@@ -383,17 +383,17 @@ def prepare_managed_worktree(context, branch):
     }
 
 
-def generated_name(context, image):
+def generated_name(context, image, created_at):
     repo_or_dir = context["repo_or_dir"]
     image_component = sanitize_image(image)
-    date = today()
+    timestamp = created_at.strftime("%Y%m%d-%H%M%S")
 
     if context.get("branch"):
         left = f"{repo_or_dir}.{context['branch']}"
     else:
         left = repo_or_dir
 
-    return f"sbox-{left}__{image_component}-{date}"
+    return f"sbox-{left}__{image_component}-{timestamp}"
 
 
 def quote_cmd(args):
@@ -657,7 +657,7 @@ def ls_sboxes(context):
     print_sandbox_table(find_sboxes(context))
 
 
-def matching_older_sboxes(context, image, candidate_name):
+def matching_older_sboxes(context, image):
     image_component = sanitize_image(image)
     repo_or_dir = context["repo_or_dir"]
 
@@ -668,10 +668,7 @@ def matching_older_sboxes(context, image, candidate_name):
 
     matches = []
     for sandbox in find_sboxes(context):
-        name = sandbox["name"]
-        if name == candidate_name:
-            continue
-        if name.startswith(prefix):
+        if sandbox["name"].startswith(prefix):
             matches.append(sandbox)
 
     return matches
@@ -695,20 +692,21 @@ def create_sandbox(parsed):
 
     image = parsed["image"]
 
+    if not parsed["sbox_name"]:
+        older = matching_older_sboxes(context, image)
+        if older and not confirm_create_with_older(older):
+            return
+
+    created_at = now()
     if parsed["sbox_name"]:
         name = parsed["sbox_name"]
     else:
-        name = generated_name(context, image)
+        name = generated_name(context, image, created_at)
 
     validate_container_name(name)
 
     if docker_container_exists(name):
         die(f"container already exists: {name}")
-
-    older = matching_older_sboxes(context, image, name)
-    if older and not parsed["sbox_name"]:
-        if not confirm_create_with_older(older):
-            return
 
     mount = f"type=bind,source={context['workdir']},target={context['workdir']}"
     if parsed["sbox_ro"]:
@@ -721,7 +719,7 @@ def create_sandbox(parsed):
         "sbox.workdir": str(context["workdir"]),
         "sbox.repo_or_dir": context["repo_or_dir"],
         "sbox.image": image,
-        "sbox.created_date": today(),
+        "sbox.created_date": created_at.strftime("%Y%m%d"),
     }
     if context.get("branch"):
         labels["sbox.branch"] = context["branch"]
